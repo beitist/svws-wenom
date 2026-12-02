@@ -3,8 +3,8 @@ services:
     build: .
     image: wenom-local:1.5.2
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${WENOM_PORT:-8080}:80"
+    expose:
+      - "80"
     volumes:
       - wenom-data:/var/www/wenom/db
     healthcheck:

@@ -1,6 +1,6 @@
 # WeNoM 1.5.2 für noten.example.org
 
-Dieses unabhängige Repository verpackt das mitgelieferte WeNoM 1.5.2 für Docker Compose. Die Anwendung läuft hinter einem vorhandenen HTTPS-Reverse-Proxy, zum Beispiel auf `https://noten.deineschule.de`. Der Container-Port ist nur auf dem Server selbst erreichbar. WeNoM verwendet eine eigene SQLite-Datenbank und wird mit dem bestehenden SVWS verbunden.
+Dieses unabhängige Repository verpackt das mitgelieferte WeNoM 1.5.2 für Docker Compose. Die Anwendung läuft hinter einem HTTPS-Reverse-Proxy, zum Beispiel auf `https://noten.deineschule.de`. Die Standardkonfiguration veröffentlicht keinen Host-Port; der Proxy verbindet sich mit Port 80 im Container. WeNoM verwendet eine eigene SQLite-Datenbank und wird mit dem bestehenden SVWS verbunden.
 
 Die WeNoM-Version ist in `WeNoM-1.5.2/` und im lokalen Image-Tag `wenom-local:1.5.2` festgelegt. Das PHP-Apache-Basisimage ist auf PHP 8.3.37 und einen konkreten Multi-Arch-Image-Digest festgelegt. Es werden beim Build keine zusätzlichen Pakete aus einem Paketarchiv installiert. Dieses Projekt ist kein offizielles SVWS-Projekt.
 
@@ -17,18 +17,24 @@ Die mitgelieferten WeNoM-Dateien stammen aus dem SVWS-Projekt; dessen Repository
 - Prüft die konkrete SVWS-Version im bestehenden System. Die [offizielle Veröffentlichung 1.5.2](https://github.com/SVWS-NRW/SVWS-Server/releases/tag/v1.5.2) enthält SVWS und WeNoM 1.5.2 gemeinsam. Das spricht für diese Versionskombination; eine allgemeine Kompatibilität mit anderen SVWS-Versionen ist damit nicht belegt. Die produktive Verbindung und der Datenaustausch müssen vor Freigabe mit eurer Installation getestet werden.
 - Für Passwortfunktionen bzw. Mailversand gegebenenfalls einen erreichbaren SMTP-Dienst im SVWS/WeNoM konfigurieren. Dienstliche E-Mail-Adressen, Berechtigungen und Zugänge der Lehrkräfte müssen im SVWS gepflegt sein.
 
-## Start und Anbindung
+## Deployment mit Coolify
+
+1. Das Git-Repository in Coolify als Docker-Compose-Anwendung einrichten und `compose.yaml` laden. Die Standardkonfiguration veröffentlicht keinen Server-Port und verursacht daher keinen Konflikt auf Port 8080.
+2. In Coolify unter **Domains** die gewünschte HTTPS-Domain dem Dienst `wenom` und dem **internen Container-Port 80** zuordnen. DNS muss auf den Server zeigen; die öffentlichen Ports 80 und 443 müssen den Coolify-Proxy erreichen. Die Lehrkräfte öffnen nur die HTTPS-Adresse ohne Portangabe. Für die automatische Konfiguration den Coolify-Proxy verwenden; bei einem eigenen Proxy Netzwerk und TLS gesondert einrichten. Siehe [Coolify: Domains](https://coolify.io/docs/core/networking/domains).
+3. Änderungen ins Git übertragen, in Coolify die Compose-Konfiguration neu laden und deployen. Bei einer bereits angepassten Compose-Konfiguration in Coolify prüfen, dass kein `ports:`-Eintrag für `wenom` mehr vorhanden ist. Anschließend die Ersteinrichtung wie unten beschrieben durchführen. Initialisierung und Secret können im Container-Terminal von Coolify mit `php -r 'file_get_contents("http://127.0.0.1/api/setup");'` und `cat /var/www/wenom/db/client.sec` erfolgen. Das Secret vertraulich behandeln.
+
+## Start ohne Coolify und Anbindung
 
 1. Repository in euer Git hochladen und auf dem Server klonen. Zugangsdaten, Datenbank und Secret gehören nicht ins Git.
 2. Im geklonten Verzeichnis starten:
 
    ```sh
-   docker compose up -d --build
+   docker compose -f compose.yaml -f compose.local.yaml up -d --build
    docker compose ps
    curl -i http://127.0.0.1:8080/api/alive
    ```
 
-   Der letzte Aufruf soll HTTP 204 liefern. Falls Port 8080 bereits belegt ist, z. B. `WENOM_PORT=8081 docker compose up -d --build` verwenden und im Reverse-Proxy denselben Port eintragen. Für dauerhafte Einstellungen `WENOM_PORT=8081` in eine lokale `.env` schreiben.
+   Der letzte Aufruf soll HTTP 204 liefern. Falls Port 8080 bereits belegt ist, z. B. `WENOM_PORT=8081 docker compose -f compose.yaml -f compose.local.yaml up -d --build` verwenden und im Reverse-Proxy denselben Port eintragen. Für dauerhafte Einstellungen `WENOM_PORT=8081` in eine lokale `.env` schreiben.
 3. Vor der öffentlichen Freigabe lokal initialisieren:
 
    ```sh
@@ -61,4 +67,4 @@ docker compose start wenom
 
 Falls die Sicherung fehlschlägt, `docker compose start wenom` trotzdem ausführen. Die Sicherung außerhalb des Servers verschlüsselt aufbewahren und die Wiederherstellung regelmäßig testen. Nicht `docker compose down -v` verwenden: Das löscht das Daten-Volume. Bei Wiederherstellung Datenbank und Secret zusammen auf einem gestoppten System zurückspielen und Dateirechte für `www-data` sicherstellen.
 
-Updates nach einem Backup: Änderungen aus Git übernehmen, `docker compose up -d --build` ausführen und Verbindung, Anmeldung und Datenaustausch prüfen. Das gepinnte Basisimage erhält keine automatischen Sicherheitsupdates: Für PHP- oder Apache-Updates Version und Digest im Dockerfile bewusst gemeinsam aktualisieren und neu bauen. Beim Wechsel der WeNoM-Version die Versionskompatibilität und Migrationshinweise erneut prüfen. Logs: `docker compose logs -f wenom`.
+Updates nach einem Backup: Änderungen aus Git übernehmen und mit Coolify neu deployen. Bei lokalem Betrieb `docker compose -f compose.yaml -f compose.local.yaml up -d --build` ausführen. Anschließend Verbindung, Anmeldung und Datenaustausch prüfen. Das gepinnte Basisimage erhält keine automatischen Sicherheitsupdates: Für PHP- oder Apache-Updates Version und Digest im Dockerfile bewusst gemeinsam aktualisieren und neu bauen. Beim Wechsel der WeNoM-Version die Versionskompatibilität und Migrationshinweise erneut prüfen. Logs bei lokalem Betrieb: `docker compose logs -f wenom`.
