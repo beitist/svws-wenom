@@ -2,7 +2,7 @@
 
 Dieses unabhängige Repository verpackt das mitgelieferte WeNoM 1.5.2 für Docker Compose. Die Anwendung läuft hinter einem vorhandenen HTTPS-Reverse-Proxy, zum Beispiel auf `https://noten.deineschule.de`. Der Container-Port ist nur auf dem Server selbst erreichbar. WeNoM verwendet eine eigene SQLite-Datenbank und wird mit dem bestehenden SVWS verbunden.
 
-Die WeNoM-Version ist in `WeNoM-1.5.2/` und im lokalen Image-Tag `wenom-local:1.5.2` festgelegt. Das PHP-Basisimage verwendet die Versionslinie 8.3 und kann beim Neubau Sicherheitsupdates erhalten. Dieses Projekt ist kein offizielles SVWS-Projekt.
+Die WeNoM-Version ist in `WeNoM-1.5.2/` und im lokalen Image-Tag `wenom-local:1.5.2` festgelegt. Das PHP-Apache-Basisimage ist auf PHP 8.3.37 und einen konkreten Multi-Arch-Image-Digest festgelegt. Es werden beim Build keine zusätzlichen Pakete aus einem Paketarchiv installiert. Dieses Projekt ist kein offizielles SVWS-Projekt.
 
 Offizielle Quellen: [SVWS-Repository](https://github.com/SVWS-NRW/SVWS-Server), [Release 1.5.2](https://github.com/SVWS-NRW/SVWS-Server/releases/tag/v1.5.2), [WeNoM-Installation und Voraussetzungen](https://doku.svws-nrw.de/svws-wenom/installation/installation.html), [Ersteinrichtung und Synchronisation](https://doku.svws-nrw.de/svws-wenom/installation/ersteinrichtung.html) sowie [WeNoM-Handbuch](https://doku.svws-nrw.de/svws-wenom/).
 
@@ -61,4 +61,4 @@ docker compose start wenom
 
 Falls die Sicherung fehlschlägt, `docker compose start wenom` trotzdem ausführen. Die Sicherung außerhalb des Servers verschlüsselt aufbewahren und die Wiederherstellung regelmäßig testen. Nicht `docker compose down -v` verwenden: Das löscht das Daten-Volume. Bei Wiederherstellung Datenbank und Secret zusammen auf einem gestoppten System zurückspielen und Dateirechte für `www-data` sicherstellen.
 
-Updates nach einem Backup: Änderungen aus Git übernehmen, `docker compose up -d --build` ausführen und Verbindung, Anmeldung und Datenaustausch prüfen. Beim Wechsel der WeNoM-Version die Versionskompatibilität und Migrationshinweise erneut prüfen. Logs: `docker compose logs -f wenom`.
+Updates nach einem Backup: Änderungen aus Git übernehmen, `docker compose up -d --build` ausführen und Verbindung, Anmeldung und Datenaustausch prüfen. Das gepinnte Basisimage erhält keine automatischen Sicherheitsupdates: Für PHP- oder Apache-Updates Version und Digest im Dockerfile bewusst gemeinsam aktualisieren und neu bauen. Beim Wechsel der WeNoM-Version die Versionskompatibilität und Migrationshinweise erneut prüfen. Logs: `docker compose logs -f wenom`.
