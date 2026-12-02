@@ -1,0 +1,19 @@
+services:
+  wenom:
+    build: .
+    image: wenom-local:1.5.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WENOM_PORT:-8080}:80"
+    volumes:
+      - wenom-data:/var/www/wenom/db
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/api/alive') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  wenom-data:
+
